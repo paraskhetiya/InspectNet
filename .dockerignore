@@ -1,0 +1,14 @@
+__pycache__
+*.pyc
+*.pyo
+venv/
+.venv/
+.env
+.git/
+.gitignore
+data/raw/
+data/processed/
+notebooks/
+tests/
+*.md
+.pytest_cache/
