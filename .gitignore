@@ -1,35 +1,39 @@
-# Python
+# python
 __pycache__/
 *.py[cod]
 *.egg-info/
 dist/
 build/
 
-# Virtual environment
+# venv
 venv/
 .venv/
 env/
 
-# Environment variables
+# env files
 .env
 
-# IDE
+# ide
 .vscode/
 .idea/
 *.swp
 *.swo
 
-# Data
+# data (too large for git)
 data/raw/
 data/processed/
 
-# Keep trained model for deployment, ignore temporary plots
+# training artifacts (keep the model, skip plots)
 models/*.png
+models/classification_report.txt
 
-# OS
+# eda figures
+notebooks/figures/
+
+# os
 .DS_Store
 Thumbs.db
 
-# Jupyter
+# jupyter / pytest
 .ipynb_checkpoints/
 .pytest_cache/

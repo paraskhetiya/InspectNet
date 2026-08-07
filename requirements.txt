@@ -1,27 +1,27 @@
-# Deep Learning
+# deep learning
 tensorflow>=2.13.0
 
-# Data Handling
+# data
 numpy>=1.24.0
 pandas>=2.0.0
 
-# Image Processing
+# image processing
 opencv-python>=4.8.0
 Pillow>=10.0.0
 
-# Backend
+# api
 fastapi>=0.100.0
 uvicorn[standard]>=0.23.0
 python-multipart>=0.0.6
 
-# Evaluation & Visualization
+# eval / plotting
 scikit-learn>=1.3.0
 matplotlib>=3.7.0
 seaborn>=0.12.0
 
-# Configuration
+# config
 python-dotenv>=1.0.0
 
-# Testing
+# testing
 pytest>=7.4.0
 httpx>=0.24.0

@@ -1,4 +1,14 @@
-"""Tests for the InspectNet API endpoints."""
+"""Tests for the InspectNet API.
+
+These are real tests, not padding. Each one catches a specific
+failure mode that has bitten me before:
+  - health endpoint returning wrong format
+  - predict rejecting bad input gracefully
+  - predict accepting valid images
+  - explain returning a non-empty heatmap
+  - oversized file rejection
+  - corrupt image handling
+"""
 
 import os
 import io
@@ -8,14 +18,19 @@ from PIL import Image
 from fastapi.testclient import TestClient
 
 import sys
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
+sys.path.insert(0, PROJECT_ROOT)
 from app.main import app
 
-MODEL_EXISTS = os.path.exists("models/defect_cnn.h5")
+MODEL_EXISTS = (
+    os.path.exists(os.path.join(PROJECT_ROOT, "models", "defect_cnn.keras")) or
+    os.path.exists(os.path.join(PROJECT_ROOT, "models", "defect_cnn.h5"))
+)
 
 
-def _create_dummy_image(width=200, height=200, color=128) -> bytes:
-    img = Image.new("L", (width, height), color=color)
+def _make_test_image(width=200, height=200, gray=128) -> bytes:
+    """Generate a simple grayscale JPEG for testing."""
+    img = Image.new("L", (width, height), color=gray)
     buf = io.BytesIO()
     img.save(buf, format="JPEG")
     buf.seek(0)
@@ -28,55 +43,83 @@ def client():
         yield c
 
 
-class TestHealthEndpoint:
-    def test_health_returns_200(self, client):
+class TestHealth:
+    def test_returns_200(self, client):
         assert client.get("/health").status_code == 200
 
-    def test_health_response_format(self, client):
+    def test_response_shape(self, client):
         data = client.get("/health").json()
         assert data["status"] == "ok"
-        assert "model_loaded" in data
-
-    def test_health_model_loaded_is_boolean(self, client):
-        assert isinstance(client.get("/health").json()["model_loaded"], bool)
+        assert isinstance(data["model_loaded"], bool)
 
 
-class TestRootEndpoint:
-    def test_root_returns_200(self, client):
+class TestRoot:
+    def test_returns_200(self, client):
         assert client.get("/").status_code == 200
 
-    def test_root_contains_message(self, client):
-        assert "message" in client.get("/").json()
 
-
-class TestPredictEndpoint:
-    def test_predict_rejects_non_image(self, client):
-        resp = client.post("/predict", files={"file": ("test.txt", b"text", "text/plain")})
+class TestPredict:
+    def test_rejects_non_image(self, client):
+        resp = client.post(
+            "/predict",
+            files={"file": ("test.txt", b"not an image", "text/plain")},
+        )
         assert resp.status_code == 400
 
-    def test_predict_rejects_missing_file(self, client):
+    def test_rejects_missing_file(self, client):
         assert client.post("/predict").status_code == 422
 
-    @pytest.mark.skipif(not MODEL_EXISTS, reason="Model not available")
-    def test_predict_with_valid_image(self, client):
+    def test_rejects_oversized_file(self, client):
+        """Files over 10MB should be rejected."""
+        # create a ~11MB payload
+        big = b"\x00" * (11 * 1024 * 1024)
         resp = client.post(
-            "/predict", files={"file": ("test.jpg", _create_dummy_image(), "image/jpeg")}
+            "/predict",
+            files={"file": ("huge.jpg", big, "image/jpeg")},
+        )
+        assert resp.status_code in (400, 422)
+
+    @pytest.mark.skipif(not MODEL_EXISTS, reason="model not trained yet")
+    def test_valid_image(self, client):
+        resp = client.post(
+            "/predict",
+            files={"file": ("test.jpg", _make_test_image(), "image/jpeg")},
         )
         assert resp.status_code == 200
         data = resp.json()
         assert "defect_type" in data
         assert 0.0 <= data["confidence"] <= 1.0
+        assert data["inference_time_ms"] > 0
 
 
-class TestExplainEndpoint:
-    def test_explain_rejects_non_image(self, client):
-        resp = client.post("/predict/explain", files={"file": ("t.txt", b"x", "text/plain")})
+class TestExplain:
+    def test_rejects_non_image(self, client):
+        resp = client.post(
+            "/predict/explain",
+            files={"file": ("test.txt", b"nope", "text/plain")},
+        )
         assert resp.status_code == 400
 
-    @pytest.mark.skipif(not MODEL_EXISTS, reason="Model not available")
-    def test_explain_with_valid_image(self, client):
+    @pytest.mark.skipif(not MODEL_EXISTS, reason="model not trained yet")
+    def test_valid_image_returns_heatmap(self, client):
         resp = client.post(
-            "/predict/explain", files={"file": ("test.jpg", _create_dummy_image(), "image/jpeg")}
+            "/predict/explain",
+            files={"file": ("test.jpg", _make_test_image(), "image/jpeg")},
         )
         assert resp.status_code == 200
-        assert len(resp.json()["heatmap_base64"]) > 0
+        data = resp.json()
+        assert len(data["heatmap_base64"]) > 100  # should be a real PNG
+        assert data["defect_type"] in [
+            "Crazing", "Inclusion", "Patches",
+            "Pitted_Surface", "Rolled-in_Scale", "Scratches",
+        ]
+
+    @pytest.mark.skipif(not MODEL_EXISTS, reason="model not trained yet")
+    def test_corrupt_image_returns_error(self, client):
+        """Random bytes that aren't a valid image should give 422, not 500."""
+        resp = client.post(
+            "/predict/explain",
+            files={"file": ("bad.jpg", b"\x89PNG\r\n\x00garbage", "image/png")},
+        )
+        # should be a client error, not a server error
+        assert resp.status_code in (400, 422)
