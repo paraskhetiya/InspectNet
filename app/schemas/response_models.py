@@ -6,6 +6,7 @@ from pydantic import BaseModel, Field
 class HealthResponse(BaseModel):
     status: str = Field(description="Service status", json_schema_extra={"example": "ok"})
     model_loaded: bool = Field(description="Whether the model is loaded", json_schema_extra={"example": True})
+    model_error: str | None = Field(default=None, description="Model loading error details if any")
 
 
 class PredictionResponse(BaseModel):

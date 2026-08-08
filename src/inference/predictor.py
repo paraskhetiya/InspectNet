@@ -46,9 +46,13 @@ class DefectPredictor:
     """Wraps a trained Keras model for inference + Grad-CAM."""
 
     def __init__(self, model_path: str, class_names: list[str] | None = None):
-        log.info(f"loading model from {model_path}")
-        self.model = tf.keras.models.load_model(model_path)
         self.class_names = class_names or CLASS_NAMES
+        log.info(f"loading trained model weights from {model_path}")
+        try:
+            self.model = tf.keras.models.load_model(model_path, compile=False)
+        except Exception:
+            self.model = tf.keras.models.load_model(model_path)
+
         self.input_shape = self.model.input_shape[1:3]  # (H, W)
         self.num_channels = self.model.input_shape[3]
         self._is_transfer = self.num_channels == 3

@@ -36,15 +36,14 @@ log = logging.getLogger("inspectnet")
 async def lifespan(app: FastAPI):
     """Load the model on startup, clean up on shutdown."""
     model_path = settings.MODEL_PATH
-    if os.path.exists(model_path):
-        log.info(f"loading model from {model_path}")
+    log.info(f"initializing model from {model_path}")
+    try:
         predict_router.predictor = DefectPredictor(model_path)
-        log.info("model loaded successfully")
-    else:
-        log.warning(
-            f"model not found at '{model_path}' — "
-            f"run 'python -m src.models.train' first"
-        )
+        predict_router.model_error = None
+        log.info("model initialized successfully")
+    except Exception as err:
+        predict_router.model_error = str(err)
+        log.error(f"failed to initialize model from {model_path}: {err}", exc_info=True)
     yield
     predict_router.predictor = None
     log.info("shutdown complete")

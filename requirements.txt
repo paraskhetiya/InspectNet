@@ -1,12 +1,12 @@
 # deep learning
-tensorflow>=2.13.0
+tensorflow>=2.16.1
 
 # data
 numpy>=1.24.0
 pandas>=2.0.0
 
 # image processing
-opencv-python>=4.8.0
+opencv-python-headless>=4.8.0
 Pillow>=10.0.0
 
 # api
