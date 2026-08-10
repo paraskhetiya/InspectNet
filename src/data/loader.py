@@ -120,11 +120,11 @@ def verify_dataset(data_dir: str, class_names: list[str] = None) -> bool:
         count = counts.get(cls, 0)
         total += count
         if count != EXPECTED_PER_CLASS:
-            print(f"  ⚠ {cls}: expected {EXPECTED_PER_CLASS}, got {count}")
+            print(f"   {cls}: expected {EXPECTED_PER_CLASS}, got {count}")
             ok = False
 
     if total != EXPECTED_TOTAL:
-        print(f"  ⚠ total: expected {EXPECTED_TOTAL}, got {total}")
+        print(f"   total: expected {EXPECTED_TOTAL}, got {total}")
         ok = False
     else:
         print(f"[verify] dataset looks good: {total} images, {len(class_names)} classes")
