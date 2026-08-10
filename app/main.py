@@ -70,26 +70,26 @@ app.add_middleware(
 
 app.include_router(predict_router.router, tags=["Prediction"])
 
-# Serve React frontend web UI
+# Serve React frontend web UI from compiled dist
 frontend_dist = os.path.join(PROJECT_ROOT, "frontend", "dist")
-frontend_src = os.path.join(PROJECT_ROOT, "frontend")
-serve_dir = frontend_dist if os.path.exists(frontend_dist) else frontend_src
 
-if os.path.exists(serve_dir):
-    assets_dir = os.path.join(serve_dir, "assets")
+if os.path.exists(frontend_dist):
+    assets_dir = os.path.join(frontend_dist, "assets")
     if os.path.exists(assets_dir):
         app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
-    app.mount("/ui", StaticFiles(directory=serve_dir), name="ui")
+    app.mount("/ui", StaticFiles(directory=frontend_dist), name="ui")
 
 
 @app.get("/", include_in_schema=False)
 async def root():
-    index_file = os.path.join(serve_dir, "index.html")
-    if os.path.exists(index_file):
-        return FileResponse(index_file)
+    if os.path.exists(frontend_dist):
+        index_file = os.path.join(frontend_dist, "index.html")
+        if os.path.exists(index_file):
+            return FileResponse(index_file)
     return {
         "service": "InspectNet",
         "docs": "/docs",
     }
+
 
 
