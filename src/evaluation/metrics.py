@@ -44,7 +44,7 @@ def evaluate_model(model, X_test, y_test, class_names) -> dict:
     print("=" * 60)
 
     if acc > 0.97:
-        print("\n  ⚠ accuracy > 97% — double-check for data leakage!")
+        print("\n   accuracy > 97% — double-check for data leakage!")
         print("    NEU with a group-aware split typically gives 85-95%.")
         print("    If you're still getting near-perfect, the split might")
         print("    not be aggressive enough, or the model is memorizing.\n")
