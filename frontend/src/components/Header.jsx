@@ -27,7 +27,7 @@ export default function Header({ status }) {
           <span className={getStatusDotClass()}></span>
           <span className="status-text">{status.text}</span>
         </div>
-        <span className="status-url">inspectnet.up.railway.app</span>
+        <span className="status-url">inspectnet-backend.onrender.com</span>
       </div>
     </header>
   );

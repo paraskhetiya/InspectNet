@@ -5,10 +5,11 @@ import MetricsDashboard from './components/MetricsDashboard';
 import GradcamViewer from './components/GradcamViewer';
 import './App.css';
 
-// Determine API endpoints (using Vite proxy in dev, direct Railway in prod)
+// Determine API endpoints (using Vite proxy in dev, direct Render in prod)
 const isDev = import.meta.env.DEV;
-const HEALTH_URL = isDev ? '/api/health' : 'https://inspectnet.up.railway.app/health';
-const PREDICT_URL = isDev ? '/api/predict/explain' : 'https://inspectnet.up.railway.app/predict/explain';
+const BACKEND_URL = 'https://inspectnet-backend.onrender.com';
+const HEALTH_URL = isDev ? '/api/health' : `${BACKEND_URL}/health`;
+const PREDICT_URL = isDev ? '/api/predict/explain' : `${BACKEND_URL}/predict/explain`;
 
 export default function App() {
   const [file, setFile] = useState(null);
@@ -37,9 +38,9 @@ export default function App() {
       }
     } catch (err) {
       console.warn('Health check fetch error:', err);
-      // Fallback try direct Railway URL if proxy attempt fails
+      // Fallback try direct Render URL if proxy attempt fails
       try {
-        const directRes = await fetch('https://inspectnet.up.railway.app/health');
+        const directRes = await fetch(`${BACKEND_URL}/health`);
         if (directRes.ok) {
           setStatus({ online: true, checking: false, text: 'Backend Online (Direct)' });
           return;
@@ -88,7 +89,7 @@ export default function App() {
 
       if (!res.ok && isDev) {
         // Fallback to direct URL if proxy fails
-        res = await fetch('https://inspectnet.up.railway.app/predict/explain', {
+        res = await fetch(`${BACKEND_URL}/predict/explain`, {
           method: 'POST',
           body: formData,
         });
@@ -104,7 +105,7 @@ export default function App() {
       setStatus({ online: true, checking: false, text: 'Backend Online' });
     } catch (err) {
       console.error('Inference error:', err);
-      setError(err.message || 'Unable to connect to Railway backend');
+      setError(err.message || 'Unable to connect to Render backend');
     } finally {
       setLoading(false);
     }
@@ -174,7 +175,7 @@ export default function App() {
         </main>
 
         <footer className="app-footer">
-          <p>InspectNet AI Model Inference &bull; Backend Powered by <a href="https://inspectnet.up.railway.app/docs" target="_blank" rel="noreferrer">Railway API Service</a></p>
+          <p>InspectNet AI Model Inference &bull; Backend Powered by <a href="https://inspectnet-backend.onrender.com/docs" target="_blank" rel="noreferrer">Render API Service</a></p>
         </footer>
       </div>
     </div>
